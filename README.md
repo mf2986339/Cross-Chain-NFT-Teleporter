@@ -1,2 +1,157 @@
-# Cross-Chain NFT Teleporter
+# 🚀 Cross-Chain NFT Teleporter
 
+> 🌉 Bridge your NFTs across different blockchains seamlessly with lock/mint mechanics
+
+## 📋 Overview
+
+The Cross-Chain NFT Teleporter is a Clarity smart contract that enables secure NFT transfers between different blockchain networks. Lock your NFT on one chain and mint a representation on another, with full cross-chain verification and burn/mint mechanics.
+
+## ✨ Features
+
+- 🔒 **Lock & Unlock**: Secure NFT locking mechanism on origin chains
+- 🏭 **Mint & Burn**: Create and destroy cross-chain representations
+- ✅ **Cross-Chain Verification**: Operator-based verification system
+- 👑 **Admin Controls**: Emergency functions and operator management
+- 📊 **Batch Operations**: Process multiple verifications at once
+- 🛡️ **Security First**: Multiple validation layers and error handling
+
+## 🎯 Core Functions
+
+### 🎨 NFT Operations
+- `mint-original(recipient)` - Mint new original NFT
+- `transfer(token-id, sender, recipient)` - Transfer NFT (if not locked)
+
+### 🌉 Cross-Chain Operations
+- `lock-for-teleport(token-id, destination-chain)` - Lock NFT for cross-chain transfer
+- `unlock-from-teleport(token-id)` - Unlock previously locked NFT
+- `mint-cross-chain(recipient, original-chain, original-token-id)` - Mint cross-chain representation
+- `burn-cross-chain(token-id)` - Burn cross-chain representation
+
+### ✅ Verification System
+- `verify-cross-chain-lock(chain-id, token-id)` - Verify cross-chain lock
+- `batch-verify-tokens(verifications)` - Batch verify multiple tokens
+
+### 👑 Admin Functions
+- `set-chain-operator(chain-id, operator)` - Set chain operator
+- `remove-chain-operator(chain-id)` - Remove chain operator
+- `toggle-teleporter()` - Enable/disable teleporter
+- `emergency-unlock(token-id)` - Emergency unlock function
+- `emergency-burn(token-id)` - Emergency burn function
+
+## 📖 Read-Only Functions
+
+- `get-last-token-id()` - Get the last minted token ID
+- `get-token-uri(token-id)` - Get token metadata URI
+- `get-owner(token-id)` - Get token owner
+- `get-locked-token-info(token-id)` - Get lock information
+- `get-cross-chain-info(token-id)` - Get cross-chain metadata
+- `is-chain-operator(chain-id)` - Check if chain has operator
+- `get-chain-operator(chain-id)` - Get chain operator address
+- `is-token-verified(chain-id, token-id)` - Check verification status
+- `is-teleporter-enabled()` - Check if teleporter is active
+- `get-token-metadata(token-id)` - Get complete token metadata
+- `get-chain-stats(chain-id)` - Get chain statistics
+
+## 🚀 Quick Start
+
+### 1️⃣ Deploy Contract
+```bash
+clarinet deploy --testnet
+```
+
+### 2️⃣ Set Up Chain Operator
+```clarity
+(contract-call? .cross-chain-nft-teleporter set-chain-operator u2 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM)
+```
+
+### 3️⃣ Mint Original NFT
+```clarity
+(contract-call? .cross-chain-nft-teleporter mint-original 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM)
+```
+
+### 4️⃣ Lock for Teleportation
+```clarity
+(contract-call? .cross-chain-nft-teleporter lock-for-teleport u1 u2)
+```
+
+### 5️⃣ Verify Cross-Chain Lock
+```clarity
+(contract-call? .cross-chain-nft-teleporter verify-cross-chain-lock u1 u1)
+```
+
+### 6️⃣ Mint on Destination Chain
+```clarity
+(contract-call? .cross-chain-nft-teleporter mint-cross-chain 'ST2CY5V39NHDPWSXMW9QDT3HC3GD6Q6XX4CFRK9AG u1 u1)
+```
+
+## 🔄 Cross-Chain Flow
+
+```
+Origin Chain (A)          Destination Chain (B)
+     │                           │
+     ├─ 1. Lock NFT              │
+     ├─ 2. Emit Event ──────────▶├─ 3. Verify Lock
+     │                           ├─ 4. Mint Representation
+     │                           │
+     ├─ 5. Verify Burn ◀─────────├─ 6. Burn Representation
+     ├─ 7. Unlock NFT            │
+     │                           │
+```
+
+## 🛠️ Development
+
+### Prerequisites
+- 📦 [Clarinet](https://github.com/hirosystems/clarinet)
+- 🦀 Rust toolchain
+- 📝 VS Code (recommended)
+
+### Testing
+```bash
+clarinet test
+```
+
+### Console
+```bash
+clarinet console
+```
+
+## ⚠️ Error Codes
+
+| Code | Description |
+|------|-------------|
+| `u100` | Owner only operation |
+| `u101` | Token not found |
+| `u102` | Token already locked |
+| `u103` | Token not locked |
+| `u104` | Invalid chain |
+| `u105` | Unauthorized operation |
+| `u106` | Token already minted |
+| `u107` | Invalid token |
+
+## 🔐 Security Features
+
+- 🎭 **Role-based Access**: Owner and operator permissions
+- 🚨 **Emergency Functions**: Admin emergency unlock/burn
+- ✋ **Transfer Restrictions**: Locked tokens cannot be transferred
+- 🔍 **Verification Required**: Cross-chain operations need verification
+- 🛑 **Circuit Breaker**: Toggle teleporter functionality
+
+## 🤝 Contributing
+
+1. 🍴 Fork the repository
+2. 🌿 Create a feature branch
+3. 💻 Make your changes
+4. 🧪 Run tests
+5. 📝 Submit a pull request
+
+## 📄 License
+
+MIT License - feel free to use this contract in your projects!
+
+## 🌟 Support
+
+Found this useful? Give it a ⭐ on GitHub!
+
+---
+
+*Built with ❤️ using Clarity and Clarinet*
