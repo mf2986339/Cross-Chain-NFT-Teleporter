@@ -14,6 +14,7 @@ The Cross-Chain NFT Teleporter is a Clarity smart contract that enables secure N
 - 👑 **Admin Controls**: Emergency functions and operator management
 - 📊 **Batch Operations**: Process multiple verifications at once
 - 🛡️ **Security First**: Multiple validation layers and error handling
+- 💰 **Dynamic Fee System**: Configurable fees with operator revenue sharing
 
 ## 🎯 Core Functions
 
@@ -37,6 +38,16 @@ The Cross-Chain NFT Teleporter is a Clarity smart contract that enables secure N
 - `toggle-teleporter()` - Enable/disable teleporter
 - `emergency-unlock(token-id)` - Emergency unlock function
 - `emergency-burn(token-id)` - Emergency burn function
+- `set-default-fee(amount)` - Set default teleportation fee
+- `set-chain-fee(chain-id, amount)` - Set chain-specific fee
+- `withdraw-fees(amount)` - Withdraw collected protocol fees
+
+### 💰 Fee Management
+- `withdraw-operator-earnings()` - Operators claim their earned fees
+- `get-teleport-fee(chain-id)` - Query fee for specific chain
+- `get-total-fees-collected()` - View total protocol fees
+- `get-operator-earnings(operator)` - Check operator earnings
+- `get-fee-stats()` - Get comprehensive fee statistics
 
 ## 📖 Read-Only Functions
 
@@ -64,24 +75,34 @@ clarinet deploy --testnet
 (contract-call? .cross-chain-nft-teleporter set-chain-operator u2 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM)
 ```
 
-### 3️⃣ Mint Original NFT
+### 3️⃣ Configure Fees (Optional)
+```clarity
+(contract-call? .cross-chain-nft-teleporter set-chain-fee u2 u2000000)
+```
+
+### 4️⃣ Mint Original NFT
 ```clarity
 (contract-call? .cross-chain-nft-teleporter mint-original 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM)
 ```
 
-### 4️⃣ Lock for Teleportation
+### 5️⃣ Lock for Teleportation (with fee payment)
 ```clarity
 (contract-call? .cross-chain-nft-teleporter lock-for-teleport u1 u2)
 ```
 
-### 5️⃣ Verify Cross-Chain Lock
+### 6️⃣ Verify Cross-Chain Lock
 ```clarity
 (contract-call? .cross-chain-nft-teleporter verify-cross-chain-lock u1 u1)
 ```
 
-### 6️⃣ Mint on Destination Chain
+### 7️⃣ Mint on Destination Chain
 ```clarity
 (contract-call? .cross-chain-nft-teleporter mint-cross-chain 'ST2CY5V39NHDPWSXMW9QDT3HC3GD6Q6XX4CFRK9AG u1 u1)
+```
+
+### 8️⃣ Withdraw Operator Earnings
+```clarity
+(contract-call? .cross-chain-nft-teleporter withdraw-operator-earnings)
 ```
 
 ## 🔄 Cross-Chain Flow
@@ -127,6 +148,8 @@ clarinet console
 | `u105` | Unauthorized operation |
 | `u106` | Token already minted |
 | `u107` | Invalid token |
+| `u108` | Insufficient fee payment |
+| `u109` | No fees available for withdrawal |
 
 ## 🔐 Security Features
 
@@ -135,6 +158,15 @@ clarinet console
 - ✋ **Transfer Restrictions**: Locked tokens cannot be transferred
 - 🔍 **Verification Required**: Cross-chain operations need verification
 - 🛑 **Circuit Breaker**: Toggle teleporter functionality
+- 💸 **Fee Enforcement**: Automatic fee collection on teleportation
+
+## 💰 Economic Model
+
+- **Default Fee**: 1,000,000 micro-STX (1 STX) per teleportation
+- **Operator Share**: 20% of each fee goes to the destination chain operator
+- **Protocol Share**: 80% goes to the protocol treasury
+- **Customizable**: Fees can be set per chain for flexibility
+- **Withdrawable**: Operators can claim earnings anytime
 
 ## 🤝 Contributing
 

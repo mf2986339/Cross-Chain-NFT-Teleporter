@@ -7,14 +7,20 @@
 (define-constant err-unauthorized (err u105))
 (define-constant err-already-minted (err u106))
 (define-constant err-invalid-token (err u107))
+(define-constant err-insufficient-fee (err u108))
+(define-constant err-no-fees-available (err u109))
 
 (define-data-var next-token-id uint u1)
 (define-data-var teleporter-enabled bool true)
+(define-data-var default-teleport-fee uint u1000000)
+(define-data-var total-fees-collected uint u0)
 
 (define-map chain-operators uint principal)
 (define-map locked-tokens uint {owner: principal, dest-chain: uint, locked-at: uint})
 (define-map cross-chain-tokens uint {original-chain: uint, original-token: uint, minted-at: uint})
 (define-map chain-verifications {source-chain: uint, source-token: uint} {verified: bool, verifier: principal})
+(define-map chain-fees uint uint)
+(define-map operator-earnings principal uint)
 
 (define-non-fungible-token teleporter-nft uint)
 
@@ -45,6 +51,15 @@
 (define-read-only (is-teleporter-enabled)
   (var-get teleporter-enabled))
 
+(define-read-only (get-teleport-fee (destination-chain uint))
+  (default-to (var-get default-teleport-fee) (map-get? chain-fees destination-chain)))
+
+(define-read-only (get-total-fees-collected)
+  (var-get total-fees-collected))
+
+(define-read-only (get-operator-earnings (operator principal))
+  (default-to u0 (map-get? operator-earnings operator)))
+
 (define-public (set-chain-operator (network-id uint) (operator principal))
   (begin
     (asserts! (is-eq tx-sender contract-owner) err-owner-only)
@@ -60,6 +75,32 @@
     (asserts! (is-eq tx-sender contract-owner) err-owner-only)
     (ok (var-set teleporter-enabled (not (var-get teleporter-enabled))))))
 
+(define-public (set-default-fee (fee-amount uint))
+  (begin
+    (asserts! (is-eq tx-sender contract-owner) err-owner-only)
+    (ok (var-set default-teleport-fee fee-amount))))
+
+(define-public (set-chain-fee (destination-chain uint) (fee-amount uint))
+  (begin
+    (asserts! (is-eq tx-sender contract-owner) err-owner-only)
+    (ok (map-set chain-fees destination-chain fee-amount))))
+
+(define-public (withdraw-fees (amount uint))
+  (begin
+    (asserts! (is-eq tx-sender contract-owner) err-owner-only)
+    (asserts! (<= amount (var-get total-fees-collected)) err-no-fees-available)
+    (try! (as-contract (stx-transfer? amount tx-sender contract-owner)))
+    (var-set total-fees-collected (- (var-get total-fees-collected) amount))
+    (ok amount)))
+
+(define-public (withdraw-operator-earnings)
+  (let ((earnings (get-operator-earnings tx-sender)))
+    (begin
+      (asserts! (> earnings u0) err-no-fees-available)
+      (try! (as-contract (stx-transfer? earnings tx-sender tx-sender)))
+      (map-set operator-earnings tx-sender u0)
+      (ok earnings))))
+
 (define-public (mint-original (recipient principal))
   (let ((nft-id (var-get next-token-id)))
     (begin
@@ -69,12 +110,20 @@
       (ok nft-id))))
 
 (define-public (lock-for-teleport (nft-id uint) (destination-chain uint))
-  (let ((token-owner (unwrap! (nft-get-owner? teleporter-nft nft-id) err-not-found)))
+  (let (
+    (token-owner (unwrap! (nft-get-owner? teleporter-nft nft-id) err-not-found))
+    (fee-amount (get-teleport-fee destination-chain))
+    (operator-share (/ (* fee-amount u20) u100))
+    (protocol-share (- fee-amount operator-share))
+    (chain-operator (unwrap! (map-get? chain-operators destination-chain) err-invalid-chain))
+  )
     (begin
       (asserts! (var-get teleporter-enabled) err-unauthorized)
       (asserts! (is-eq tx-sender token-owner) err-unauthorized)
-      (asserts! (is-some (map-get? chain-operators destination-chain)) err-invalid-chain)
       (asserts! (is-none (map-get? locked-tokens nft-id)) err-already-locked)
+      (try! (stx-transfer? fee-amount tx-sender (as-contract tx-sender)))
+      (var-set total-fees-collected (+ (var-get total-fees-collected) protocol-share))
+      (map-set operator-earnings chain-operator (+ (get-operator-earnings chain-operator) operator-share))
       (try! (nft-transfer? teleporter-nft nft-id tx-sender (as-contract tx-sender)))
       (map-set locked-tokens nft-id {
         owner: token-owner,
@@ -187,5 +236,12 @@
   (ok {
     network-id: network-id,
     operator: (map-get? chain-operators network-id),
-    is-supported: (is-some (map-get? chain-operators network-id))
+    is-supported: (is-some (map-get? chain-operators network-id)),
+    teleport-fee: (get-teleport-fee network-id)
+  }))
+
+(define-read-only (get-fee-stats)
+  (ok {
+    default-fee: (var-get default-teleport-fee),
+    total-collected: (var-get total-fees-collected)
   }))
