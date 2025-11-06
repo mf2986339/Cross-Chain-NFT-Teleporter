@@ -9,11 +9,13 @@
 (define-constant err-invalid-token (err u107))
 (define-constant err-insufficient-fee (err u108))
 (define-constant err-no-fees-available (err u109))
+(define-constant err-not-expired (err u110))
 
 (define-data-var next-token-id uint u1)
 (define-data-var teleporter-enabled bool true)
 (define-data-var default-teleport-fee uint u1000000)
 (define-data-var total-fees-collected uint u0)
+(define-data-var lock-expiry-blocks uint u1000)
 
 (define-map chain-operators uint principal)
 (define-map locked-tokens uint {owner: principal, dest-chain: uint, locked-at: uint})
@@ -57,6 +59,9 @@
 (define-read-only (get-total-fees-collected)
   (var-get total-fees-collected))
 
+(define-read-only (get-lock-expiry-blocks)
+  (var-get lock-expiry-blocks))
+
 (define-read-only (get-operator-earnings (operator principal))
   (default-to u0 (map-get? operator-earnings operator)))
 
@@ -84,6 +89,11 @@
   (begin
     (asserts! (is-eq tx-sender contract-owner) err-owner-only)
     (ok (map-set chain-fees destination-chain fee-amount))))
+
+(define-public (set-lock-expiry-blocks (blocks uint))
+  (begin
+    (asserts! (is-eq tx-sender contract-owner) err-owner-only)
+    (ok (var-set lock-expiry-blocks blocks))))
 
 (define-public (withdraw-fees (amount uint))
   (begin
@@ -137,6 +147,16 @@
     (begin
       (asserts! (var-get teleporter-enabled) err-unauthorized)
       (asserts! (is-eq tx-sender (get owner lock-info)) err-unauthorized)
+      (try! (as-contract (nft-transfer? teleporter-nft nft-id tx-sender (get owner lock-info))))
+      (map-delete locked-tokens nft-id)
+      (ok true))))
+
+(define-public (unlock-expired (nft-id uint))
+  (let ((lock-info (unwrap! (map-get? locked-tokens nft-id) err-not-locked)))
+    (begin
+      (asserts! (var-get teleporter-enabled) err-unauthorized)
+      (asserts! (is-eq tx-sender (get owner lock-info)) err-unauthorized)
+      (asserts! (>= (- stacks-block-height (get locked-at lock-info)) (var-get lock-expiry-blocks)) err-not-expired)
       (try! (as-contract (nft-transfer? teleporter-nft nft-id tx-sender (get owner lock-info))))
       (map-delete locked-tokens nft-id)
       (ok true))))
