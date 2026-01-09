@@ -265,3 +265,31 @@
     default-fee: (var-get default-teleport-fee),
     total-collected: (var-get total-fees-collected)
   }))
+
+(define-read-only (get-teleport-quote (nft-id uint) (sender principal) (destination-chain uint))
+  (let (
+    (maybe-owner (nft-get-owner? teleporter-nft nft-id))
+    (owner-present (is-some maybe-owner))
+    (owner (default-to sender maybe-owner))
+    (locked (is-some (map-get? locked-tokens nft-id)))
+    (enabled (var-get teleporter-enabled))
+    (supported (is-some (map-get? chain-operators destination-chain)))
+    (fee-amount (get-teleport-fee destination-chain))
+    (operator-share (/ (* fee-amount u20) u100))
+    (protocol-share (- fee-amount operator-share))
+    (is-owner (and owner-present (is-eq sender owner)))
+    (can-lock (and enabled supported owner-present (is-eq sender owner) (not locked)))
+  )
+    (ok {
+      nft-id: nft-id,
+      destination-chain: destination-chain,
+      enabled: enabled,
+      supported: supported,
+      owner: maybe-owner,
+      is-owner: is-owner,
+      is-locked: locked,
+      fee: fee-amount,
+      operator-share: operator-share,
+      protocol-share: protocol-share,
+      can-lock: can-lock
+    })))
