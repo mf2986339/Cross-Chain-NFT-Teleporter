@@ -293,3 +293,13 @@
       protocol-share: protocol-share,
       can-lock: can-lock
     })))
+
+(define-private (batch-lock-iter (nft-id uint) (state (response uint uint)))
+  (let ((chain (try! state)))
+    (try! (lock-for-teleport nft-id chain))
+    (ok chain)))
+
+(define-public (batch-lock-for-teleport (nft-ids (list 10 uint)) (destination-chain uint))
+  (begin
+    (try! (fold batch-lock-iter nft-ids (ok destination-chain)))
+    (ok true)))
