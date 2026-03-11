@@ -23,6 +23,7 @@
 (define-map chain-verifications {source-chain: uint, source-token: uint} {verified: bool, verifier: principal})
 (define-map chain-fees uint uint)
 (define-map operator-earnings principal uint)
+(define-map token-uris uint (string-ascii 256))
 
 (define-non-fungible-token teleporter-nft uint)
 
@@ -30,7 +31,15 @@
   (- (var-get next-token-id) u1))
 
 (define-read-only (get-token-uri (nft-id uint))
-  (ok (some "https://teleporter.nft/")))
+  (let ((maybe-uri (map-get? token-uris nft-id)))
+    (ok (if (is-some maybe-uri) maybe-uri (some "https://teleporter.nft/")))))
+
+(define-public (set-token-uri (nft-id uint) (uri (string-ascii 256)))
+  (let ((owner (unwrap! (nft-get-owner? teleporter-nft nft-id) err-not-found)))
+    (begin
+      (asserts! (or (is-eq tx-sender owner) (is-eq tx-sender contract-owner)) err-unauthorized)
+      (map-set token-uris nft-id uri)
+      (ok true))))
 
 (define-read-only (get-owner (nft-id uint))
   (ok (nft-get-owner? teleporter-nft nft-id)))
